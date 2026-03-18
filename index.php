@@ -1,4 +1,7 @@
 <?php
+require_once __DIR__ . '/includes/helpers.php';
+// Issue #17: Security headers
+send_security_headers();
 ?><!doctype html>
 <html lang="en">
 <head>

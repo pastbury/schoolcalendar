@@ -5,8 +5,13 @@ try {
     $pdo->exec("CREATE DATABASE IF NOT EXISTS `{$config['db']['name']}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;");
     $pdo->exec("USE `{$config['db']['name']}`;");
     $pdo->exec(file_get_contents(__DIR__.'/schema.sql'));
-    $pwd = password_hash('admin123', PASSWORD_DEFAULT);
-    $pdo->exec("INSERT INTO admin_users (username, password_hash, is_active) VALUES ('admin', '{$pwd}', 1) ON DUPLICATE KEY UPDATE updated_at = NOW();");
+
+    // Issue #6: Generate a random password instead of hardcoding 'admin123'
+    $plain_pwd = bin2hex(random_bytes(12));
+    $pwd = password_hash($plain_pwd, PASSWORD_DEFAULT);
+    // Use INSERT IGNORE so that re-running seed does not overwrite an existing admin password
+    $pdo->exec("INSERT IGNORE INTO admin_users (username, password_hash, is_active) VALUES ('admin', '{$pwd}', 1);");
+
     $defaultCategories = [
         ['School holidays','school-holidays','#0f7cff','Days when school is closed',1,10,1],
         ['Legal days off','legal-days','#f59e0b','National/legal closures',1,20,1],
@@ -27,7 +32,10 @@ try {
     if ($sample) {
         $pdo->exec("INSERT INTO events (title,short_title,description,start_date,end_date,all_day,category_id,display_type,visibility,location_or_notes,is_featured,is_active,created_at,updated_at) VALUES ('First day of term','Term starts','Students return to school', '2026-09-01','2026-09-01',1,{$sample},'single_day','public','Main campus',1,1,NOW(),NOW()) ON DUPLICATE KEY UPDATE updated_at=NOW();");
     }
-    echo "Seed complete. Admin: admin / admin123\n";
+    // Issue #6: Print the generated password once to stdout
+    echo "Seed complete. Admin username: admin\n";
+    echo "Admin password: {$plain_pwd}\n";
+    echo "IMPORTANT: Save this password now - it will not be shown again.\n";
 } catch (Exception $e) {
     echo "Seed failed: " . $e->getMessage();
 }

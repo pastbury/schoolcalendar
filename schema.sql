@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS admin_users (
 
 CREATE TABLE IF NOT EXISTS categories (
   id INT AUTO_INCREMENT PRIMARY KEY,
+  -- Issue #19: name, slug, colour are NOT NULL (slug/name already were, colour was NOT NULL with default - confirmed)
   name VARCHAR(255) NOT NULL,
   slug VARCHAR(255) NOT NULL UNIQUE,
   colour VARCHAR(20) NOT NULL DEFAULT '#2f54eb',
@@ -25,6 +26,7 @@ CREATE TABLE IF NOT EXISTS categories (
 
 CREATE TABLE IF NOT EXISTS events (
   id INT AUTO_INCREMENT PRIMARY KEY,
+  -- Issue #19: title, display_type, visibility explicitly NOT NULL
   title VARCHAR(255) NOT NULL,
   short_title VARCHAR(100),
   description TEXT,
@@ -41,3 +43,9 @@ CREATE TABLE IF NOT EXISTS events (
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Issue #13: Add missing indexes for performance
+CREATE INDEX IF NOT EXISTS idx_events_category_id ON events(category_id);
+CREATE INDEX IF NOT EXISTS idx_events_dates ON events(start_date, end_date);
+CREATE INDEX IF NOT EXISTS idx_categories_slug ON categories(slug);
+CREATE INDEX IF NOT EXISTS idx_events_active ON events(is_active, visibility);

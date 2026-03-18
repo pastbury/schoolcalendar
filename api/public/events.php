@@ -1,6 +1,8 @@
 <?php
 require_once __DIR__ . '/../../includes/db.php';
 require_once __DIR__ . '/../../includes/helpers.php';
+// Issue #17: Security headers
+send_security_headers();
 
 $category = isset($_GET['category']) ? trim($_GET['category']) : '';
 $from = isset($_GET['from']) ? trim($_GET['from']) : null;
@@ -9,7 +11,7 @@ $search = isset($_GET['search']) ? trim($_GET['search']) : '';
 $upcoming = isset($_GET['upcoming']) ? filter_var($_GET['upcoming'], FILTER_VALIDATE_BOOLEAN) : false;
 $include_past = isset($_GET['include_past']) ? filter_var($_GET['include_past'], FILTER_VALIDATE_BOOLEAN) : false;
 
-$query = 'SELECT e.*, c.name AS category_name, c.slug AS category_slug, c.colour AS category_colour FROM events e JOIN categories c ON e.category_id = c.id WHERE e.is_active = 1';
+$query = 'SELECT e.*, c.name AS category_name, c.slug AS category_slug, c.colour AS category_colour FROM events e JOIN categories c ON e.category_id = c.id WHERE e.is_active = 1 AND e.visibility = \'public\'';
 $params = [];
 
 if ($category !== '') {

@@ -1,5 +1,10 @@
 <?php
+require_once __DIR__ . '/../includes/helpers.php';
+// Issue #4: Secure cookie params before session_start
+session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict']);
 session_start();
+// Issue #17: Security headers
+send_security_headers();
 if (!empty($_SESSION['admin_user_id'])) { header('Location: /admin/dashboard.php'); exit; }
 ?><!doctype html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Admin Login</title><link rel="stylesheet" href="/assets/css/style.css"></head><body>
