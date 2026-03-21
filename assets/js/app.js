@@ -47,7 +47,16 @@ function renderCategoryFilters(){
   });
 }
 function filterEvents(){return state.events.filter(e=>state.selectedCategories.has(e.category_id) && (state.search==='' || e.title.toLowerCase().includes(state.search)||e.description.toLowerCase().includes(state.search)));}
-function render(){const view=state.view; let html=''; const filtered=filterEvents(); if(view==='year'){html=renderYear(filtered);} else if(view==='month'){html=renderMonth(filtered);} else {html=renderAgenda(filtered);} elements.contentArea.innerHTML=html; attachEventHandlers();}
+function renderPrintLegend(events){
+    // Collect unique categories that appear in the current filtered events
+    const seen=new Map();
+    events.forEach(e=>{if(!seen.has(e.category_id)) seen.set(e.category_id,{name:e.category_name,colour:e.category_colour});});
+    if(!seen.size) return '';
+    let items='';
+    seen.forEach(c=>{items+=`<div style="display:inline-flex;align-items:center;gap:.35rem;margin-right:1rem;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${esc(c.colour)};"></span><span>${esc(c.name)}</span></div>`;});
+    return `<div class="print-legend" style="display:none;margin-bottom:1rem;padding:.75rem 1rem;border:1px solid #e2e8f0;border-radius:.5rem;font-size:.75rem;color:#374151;"><strong style="margin-right:.5rem;">Key:</strong>${items}</div>`;
+}
+function render(){const view=state.view; let html=''; const filtered=filterEvents(); if(view==='year'){html=renderYear(filtered);} else if(view==='month'){html=renderMonth(filtered);} else {html=renderAgenda(filtered);} html=renderPrintLegend(filtered)+html; elements.contentArea.innerHTML=html; attachEventHandlers();}
 
 function renderYear(events){
     const sy=state.academicYear;   // e.g. 2025
@@ -99,13 +108,14 @@ function renderYear(events){
             const hasEvents=cats.length>0;
             const cardBg=isToday?'background:#eef2ff;':'background:#f8fafc;';
             const numStyle=isToday?'background:#4f46e5;color:#fff;border-radius:50%;width:16px;height:16px;display:flex;align-items:center;justify-content:center;margin:0 auto;':'color:#374151;';
+            const todayCls=isToday?' today-marker':'';
             // Up to 3 dots; show +N if more
             const dots=cats.slice(0,3).map(c=>`<span style="display:inline-block;width:5px;height:5px;border-radius:50%;background:${esc(c.colour)};flex-shrink:0;"></span>`).join('');
             const extra=cats.length>3?`<span style="font-size:.5rem;color:#64748b;">+${cats.length-3}</span>`:'';
             const dotsRow=hasEvents?`<div style="display:flex;gap:1px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:1px;">${dots}${extra}</div>`:'<div style="height:7px;"></div>';
-            const dayAttr=hasEvents?` data-day="${esc(key)}" style="cursor:pointer;${cardBg}border:1px solid #e2e8f0;border-radius:4px;padding:2px 1px;font-size:.65rem;"`
-                                   :` style="${cardBg}border:1px solid #f1f5f9;border-radius:4px;padding:2px 1px;font-size:.65rem;"`;
-            mini+=`<div${dayAttr}><div style="${numStyle}">${d}</div>${dotsRow}</div>`;
+            const dayAttr=hasEvents?` data-day="${esc(key)}" class="${todayCls}" style="cursor:pointer;${cardBg}border:1px solid #e2e8f0;border-radius:4px;padding:2px 1px;font-size:.65rem;"`
+                                   :` class="${todayCls}" style="${cardBg}border:1px solid #f1f5f9;border-radius:4px;padding:2px 1px;font-size:.65rem;"`;
+            mini+=`<div${dayAttr}><div class="${todayCls}" style="${numStyle}">${d}</div>${dotsRow}</div>`;
         }
         mini+='</div>';
         out+=`<div class="cell" style="padding:.75rem;">${mini}</div>`;
@@ -141,7 +151,7 @@ function renderMonth(events){
         if(evDay.length>3) m+=`<div style="font-size:.6rem;color:#64748b;padding:.1rem .3rem;">+${evDay.length-3} more</div>`;
         const todayStyle=isToday?'background:#eef2ff;':'';
         const todayNumStyle=isToday?'background:#4f46e5;color:#fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;':'';
-        out+=`<div class="cell" data-day="${esc(day)}" style="min-height:80px;${todayStyle}"><div class="date" style="${todayNumStyle}">${d}</div>${m}</div>`;
+        out+=`<div class="cell${isToday?' today-marker':''}" data-day="${esc(day)}" style="min-height:80px;${todayStyle}"><div class="date${isToday?' today-marker':''}" style="${todayNumStyle}">${d}</div>${m}</div>`;
     }
     out+='</div>';
     return out;

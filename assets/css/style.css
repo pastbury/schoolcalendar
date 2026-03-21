@@ -5,7 +5,7 @@
   #view-container{overflow:visible!important;padding:0!important;}
   .year-grid{grid-template-columns:repeat(4,1fr)!important;gap:.75rem!important;}
   .calendar-grid .cell{min-height:60px!important;}
-  .event-pill{print-color-adjust:exact;-webkit-print-color-adjust:exact;}
-  .dot-indicator,[style*="background"]{print-color-adjust:exact;-webkit-print-color-adjust:exact;}
+  .today-marker{background:transparent!important;color:#374151!important;border-radius:0!important;width:auto!important;height:auto!important;}
+  .print-legend{display:flex!important;flex-wrap:wrap;align-items:center;}
   *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
 }
