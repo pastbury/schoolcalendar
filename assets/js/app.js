@@ -1,5 +1,27 @@
 // Issue #1: XSS helper - HTML-encode any user-supplied string before inserting into innerHTML
 function esc(s){const d=document.createElement('div');d.textContent=s??'';return d.innerHTML;}
+// Safely render stored HTML descriptions: allow only basic inline tags + <a href>
+function sanitizeHtml(html){
+  if(!html) return '';
+  const tmp=document.createElement('div');
+  tmp.innerHTML=html;
+  tmp.querySelectorAll('*').forEach(el=>{
+    const allowed=['B','STRONG','I','EM','U','S','BR','P','UL','OL','LI','A'];
+    if(!allowed.includes(el.tagName)){el.replaceWith(document.createTextNode(el.textContent));return;}
+    if(el.tagName==='A'){
+      const href=(el.getAttribute('href')||'').trim();
+      // Strip non-http(s) protocols (javascript:, data:, etc.)
+      if(!/^https?:\/\//i.test(href)){el.removeAttribute('href');}
+      el.setAttribute('target','_blank');
+      el.setAttribute('rel','noopener noreferrer');
+      // Remove all other attributes
+      [...el.attributes].forEach(a=>{if(!['href','target','rel'].includes(a.name)) el.removeAttribute(a.name);});
+    } else {
+      [...el.attributes].forEach(a=>el.removeAttribute(a.name));
+    }
+  });
+  return tmp.innerHTML;
+}
 
 const _now=new Date();
 const state = {view:'year', categories:[], selectedCategories:new Set(), events:[], search:'', displayDate:new Date(), academicYear: _now.getMonth()>=7 ? _now.getFullYear() : _now.getFullYear()-1};
@@ -7,7 +29,23 @@ const elements={categoryFilters:document.getElementById('filter-scroll'),content
 function clamp(n,min,max){return Math.max(min,Math.min(max,n));}
 async function loadData(){const c=await fetch('/api/public/categories.php').then(r=>r.json()); if(c.success){state.categories=c.data; state.selectedCategories=new Set(c.data.filter(x=>x.visible_by_default==1).map(x=>x.id)); renderCategoryFilters();}
 const ev=await fetch('/api/public/events.php?include_past=1').then(r=>r.json()); if(ev.success){state.events=ev.data; render();}}
-function renderCategoryFilters(){elements.categoryFilters.innerHTML=''; state.categories.forEach(cat=>{const b=document.createElement('button');b.className='chip'+(state.selectedCategories.has(cat.id)?' active':'');b.textContent=cat.name; b.style.borderColor=cat.colour; b.onclick=()=>{if(state.selectedCategories.has(cat.id)){state.selectedCategories.delete(cat.id);} else state.selectedCategories.add(cat.id); render(); renderCategoryFilters();}; elements.categoryFilters.appendChild(b);});}
+function renderCategoryFilters(){
+  elements.categoryFilters.innerHTML='';
+  state.categories.forEach(cat=>{
+    const active=state.selectedCategories.has(cat.id);
+    const b=document.createElement('button');
+    b.className='chip'+(active?' active':'');
+    if(active){b.style.borderColor=cat.colour;b.style.background=cat.colour+'22';b.style.color=cat.colour;}
+    const dot=document.createElement('span');
+    dot.className='dot-indicator';
+    dot.style.background=cat.colour;
+    const label=document.createElement('span');
+    label.textContent=cat.name;
+    b.appendChild(dot);b.appendChild(label);
+    b.onclick=()=>{if(active){state.selectedCategories.delete(cat.id);}else{state.selectedCategories.add(cat.id);} render();renderCategoryFilters();};
+    elements.categoryFilters.appendChild(b);
+  });
+}
 function filterEvents(){return state.events.filter(e=>state.selectedCategories.has(e.category_id) && (state.search==='' || e.title.toLowerCase().includes(state.search)||e.description.toLowerCase().includes(state.search)));}
 function render(){const view=state.view; let html=''; const filtered=filterEvents(); if(view==='year'){html=renderYear(filtered);} else if(view==='month'){html=renderMonth(filtered);} else {html=renderAgenda(filtered);} elements.contentArea.innerHTML=html; attachEventHandlers();}
 
@@ -99,8 +137,8 @@ function renderMonth(events){
         const evDay=events.filter(e=>e.start_date<=day&&e.end_date>=day);
         const isToday=day===today;
         let m='';
-        // Issue #1: Use esc() for short_title/title and category_colour
-        evDay.slice(0,2).forEach(x=>{m+=`<div class="chip-mini" style="background:${esc(x.category_colour)};color:#fff;margin-top:2px;">${esc(x.short_title||x.title)}</div>`;});
+        evDay.slice(0,3).forEach(x=>{m+=`<div class="event-pill" style="background:${esc(x.category_colour)};color:#fff;margin-top:2px;">${esc(x.short_title||x.title)}</div>`;});
+        if(evDay.length>3) m+=`<div style="font-size:.6rem;color:#64748b;padding:.1rem .3rem;">+${evDay.length-3} more</div>`;
         const todayStyle=isToday?'background:#eef2ff;':'';
         const todayNumStyle=isToday?'background:#4f46e5;color:#fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;':'';
         out+=`<div class="cell" data-day="${esc(day)}" style="min-height:80px;${todayStyle}"><div class="date" style="${todayNumStyle}">${d}</div>${m}</div>`;
@@ -114,7 +152,7 @@ function renderAgenda(events){
     const upcoming=events.filter(e=>e.end_date>=now).sort((a,b)=>a.start_date.localeCompare(b.start_date));
     if(!upcoming.length) return '<p>No upcoming events</p>';
     // Issue #1: Use esc() for all user data: title, start_date, end_date, category_name, description
-    return upcoming.map(e=>`<div class="agenda-item" data-id="${esc(String(e.id))}"><div><strong>${esc(e.title)}</strong><div><small>${esc(e.start_date)} &rarr; ${esc(e.end_date)}</small> <span style="background:${esc(e.category_colour)};color:#fff;border-radius:5px;padding:2px 6px;font-size:.75rem;">${esc(e.category_name)}</span></div><p>${esc(e.description)}</p></div></div>`).join('');
+    return upcoming.map(e=>`<div class="agenda-item" data-id="${esc(String(e.id))}"><div><strong>${esc(e.title)}</strong><div><small>${esc(e.start_date)} &rarr; ${esc(e.end_date)}</small> <span style="background:${esc(e.category_colour)};color:#fff;border-radius:5px;padding:2px 6px;font-size:.75rem;">${esc(e.category_name)}</span></div><div class="desc-html">${sanitizeHtml(e.description)}</div></div></div>`).join('');
 }
 
 function attachEventHandlers(){
@@ -126,7 +164,7 @@ function attachEventHandlers(){
 
 function showModal(title,events){
     // Issue #1: Use esc() for title and all event data in modal
-    elements.modalDetails.innerHTML=`<h3>${esc(title)}</h3>` + events.map(e=>`<div><strong>${esc(e.title)}</strong><div>${esc(e.start_date)} - ${esc(e.end_date)}</div><div>${esc(e.description)}</div></div>`).join('');
+    elements.modalDetails.innerHTML=`<h3>${esc(title)}</h3>` + events.map(e=>`<div><strong>${esc(e.title)}</strong><div>${esc(e.start_date)} - ${esc(e.end_date)}</div><div class="desc-html">${sanitizeHtml(e.description)}</div></div>`).join('');
     elements.detailModal.classList.remove('hidden');
     // Slide the panel in from the right
     requestAnimationFrame(()=>elements.detailPanel.classList.remove('translate-x-full'));

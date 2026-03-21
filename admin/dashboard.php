@@ -15,12 +15,22 @@ $csrf = htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8');
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet">
   <style>
     body { font-family: 'Plus Jakarta Sans', sans-serif; }
     .tab-btn.active { border-color: #4f46e5; color: #4f46e5; }
     .tab-btn { border-bottom: 2px solid transparent; }
     .section { display: none; }
     .section.active { display: block; }
+    /* Quill editor styling */
+    .ql-toolbar.ql-snow { border: 1px solid #e2e8f0; border-bottom: none; border-radius: .75rem .75rem 0 0; background: #f8fafc; padding: 6px 8px; }
+    .ql-container.ql-snow { border: 1px solid #e2e8f0; border-radius: 0 0 .75rem .75rem; background: #f8fafc; font-size: .875rem; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .ql-editor { min-height: 100px; padding: .75rem 1rem; }
+    .ql-editor.ql-blank::before { color: #94a3b8; font-style: normal; }
+    .ql-toolbar .ql-stroke { stroke: #475569; }
+    .ql-toolbar .ql-fill { fill: #475569; }
+    .ql-toolbar button:hover .ql-stroke, .ql-toolbar button.ql-active .ql-stroke { stroke: #4f46e5; }
+    .ql-toolbar button:hover .ql-fill, .ql-toolbar button.ql-active .ql-fill { fill: #4f46e5; }
   </style>
 </head>
 <body class="h-full bg-slate-50 text-slate-900">
@@ -205,7 +215,7 @@ $csrf = htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8');
       </div>
       <div>
         <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Description</label>
-        <textarea id="ev-desc" rows="3" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+        <div id="ev-desc-editor"></div>
       </div>
       <div class="flex items-center gap-6">
         <label class="flex items-center gap-2 text-sm font-medium cursor-pointer">
@@ -276,6 +286,7 @@ $csrf = htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8');
   <span id="toast-msg"></span>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
 <script>const CSRF_TOKEN = '<?= $csrf ?>';</script>
 <script>
 // Issue #2: XSS helper
@@ -382,7 +393,7 @@ function openEventModal(ev=null){
   document.getElementById('ev-short').value=ev?ev.short_title||'':'';
   document.getElementById('ev-start').value=ev?ev.start_date:'';
   document.getElementById('ev-end').value=ev?ev.end_date:'';
-  document.getElementById('ev-desc').value=ev?ev.description||'':'';
+  quill.root.innerHTML=ev?ev.description||'':'';
   document.getElementById('ev-display').value=ev?ev.display_type:'single_day';
   document.getElementById('ev-vis').value=ev?ev.visibility:'public';
   document.getElementById('ev-featured').checked=ev?ev.is_featured==1:false;
@@ -414,7 +425,7 @@ document.getElementById('btn-save-event').addEventListener('click',async()=>{
     category_id:document.getElementById('ev-cat').value,
     display_type:document.getElementById('ev-display').value,
     visibility:document.getElementById('ev-vis').value,
-    description:document.getElementById('ev-desc').value.trim(),
+    description:(quill.root.innerHTML==='<p><br></p>'?'':quill.root.innerHTML),
     is_featured:document.getElementById('ev-featured').checked?1:0,
     is_active:document.getElementById('ev-active').checked?1:0,
     all_day:1,
@@ -544,6 +555,11 @@ document.getElementById('btn-change-pw').addEventListener('click', async () => {
 });
 
 // ── Init ─────────────────────────────────────────────────────────────────────
+const quill = new Quill('#ev-desc-editor', {
+  theme: 'snow',
+  placeholder: 'Add a description…',
+  modules: { toolbar: [['bold','italic'],['link'],[{list:'ordered'},{list:'bullet'}],['clean']] }
+});
 lucide.createIcons();
 loadAll();
 </script>
