@@ -26,7 +26,9 @@ function renderYear(events){
         }
     });
 
-    const monthNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const monthNames=['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const dayLetters=['S','M','T','W','T','F','S'];
+    const today=new Date().toISOString().slice(0,10);
     // Academic year: Aug–Dec of sy, then Jan–Jul of ey
     const months=[];
     for(let i=7;i<=11;i++) months.push({m:i,y:sy});
@@ -40,16 +42,29 @@ function renderYear(events){
     out+='<div class="year-grid">';
     months.forEach(({m,y})=>{
         const daysInMonth=new Date(y,m+1,0).getDate();
-        let markers='';
+        const firstDay=new Date(y,m,1).getDay(); // 0=Sun
+        // Mini calendar header
+        let mini=`<div style="font-weight:700;font-size:.85rem;color:#1e293b;margin-bottom:.4rem;">${esc(monthNames[m])} ${y}</div>`;
+        // Day-of-week letters
+        mini+=`<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:1px;margin-bottom:2px;">`;
+        dayLetters.forEach(l=>{mini+=`<div style="text-align:center;font-size:.6rem;font-weight:600;color:#94a3b8;">${l}</div>`;});
+        mini+='</div>';
+        // Date grid
+        mini+=`<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:1px;">`;
+        for(let i=0;i<firstDay;i++) mini+=`<div></div>`;
         for(let d=1;d<=daysInMonth;d++){
             const key=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
             const ev=dateMap.get(key);
-            if(ev){
-                // Issue #1: esc() for category_colour
-                markers+=`<div class="chip-mini" style="background:${esc(ev.category_colour)};color:#fff">${d}</div>`;
-            }
+            const isToday=key===today;
+            let cellStyle='text-align:center;font-size:.7rem;padding:2px 0;border-radius:50%;cursor:default;';
+            if(isToday) cellStyle+='background:#4f46e5;color:#fff;font-weight:700;';
+            else if(ev) cellStyle+=`background:${esc(ev.category_colour)};color:#fff;`; // Issue #1: esc() colour
+            else cellStyle+='color:#374151;';
+            const dayAttr=ev?` data-day="${esc(key)}"`:` title="${esc(key)}"`;
+            mini+=`<div style="${cellStyle}"${dayAttr}>${d}</div>`;
         }
-        out+=`<div class="cell"><div class="date"><strong>${esc(monthNames[m])} ${y}</strong></div>${markers||'<small>No key dates</small>'}</div>`;
+        mini+='</div>';
+        out+=`<div class="cell" style="padding:.75rem;">${mini}</div>`;
     });
     out+='</div>';
     return out;
