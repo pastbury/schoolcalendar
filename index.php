@@ -67,8 +67,8 @@ send_security_headers();
     </div>
    </div>
    <div id="detail-modal" class="fixed inset-0 z-[60] hidden">
-    <div class="modal-overlay absolute inset-0"></div>
-    <div class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-2xl flex flex-col transform transition-transform translate-x-full" id="detail-content">
+    <div class="modal-overlay absolute inset-0" id="detail-overlay"></div>
+    <div class="absolute right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-2xl flex flex-col transform transition-transform translate-x-full z-10" id="detail-content">
      <div class="p-6 flex items-center justify-between border-b border-slate-100">
       <h3 id="detail-category" class="text-xs font-bold uppercase tracking-widest text-indigo-600">Event Detail</h3>
       <button id="close-detail" class="p-2 hover:bg-slate-100 rounded-full transition-colors"><i data-lucide="x"></i></button>

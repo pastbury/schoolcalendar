@@ -3,7 +3,7 @@ function esc(s){const d=document.createElement('div');d.textContent=s??'';return
 
 const _now=new Date();
 const state = {view:'year', categories:[], selectedCategories:new Set(), events:[], search:'', displayDate:new Date(), academicYear: _now.getMonth()>=7 ? _now.getFullYear() : _now.getFullYear()-1};
-const elements={categoryFilters:document.getElementById('filter-scroll'),contentArea:document.getElementById('view-container'),searchInput:document.getElementById('global-search'),todayBtn:document.getElementById('btn-today'),detailModal:document.getElementById('detail-modal'),detailPanel:document.getElementById('detail-content'),modalDetails:document.getElementById('detail-content-area'),closeModal:document.getElementById('close-detail')};
+const elements={categoryFilters:document.getElementById('filter-scroll'),contentArea:document.getElementById('view-container'),searchInput:document.getElementById('global-search'),todayBtn:document.getElementById('btn-today'),detailModal:document.getElementById('detail-modal'),detailOverlay:document.getElementById('detail-overlay'),detailPanel:document.getElementById('detail-content'),modalDetails:document.getElementById('detail-content-area'),closeModal:document.getElementById('close-detail')};
 function clamp(n,min,max){return Math.max(min,Math.min(max,n));}
 async function loadData(){const c=await fetch('/api/public/categories.php').then(r=>r.json()); if(c.success){state.categories=c.data; state.selectedCategories=new Set(c.data.filter(x=>x.visible_by_default==1).map(x=>x.id)); renderCategoryFilters();}
 const ev=await fetch('/api/public/events.php?include_past=1').then(r=>r.json()); if(ev.success){state.events=ev.data; render();}}
@@ -15,14 +15,16 @@ function renderYear(events){
     const sy=state.academicYear;   // e.g. 2025
     const ey=sy+1;                 // e.g. 2026
 
-    // Issue #14: Pre-build a Map of date -> first event for O(1) day lookups
+    // Build a Map of date -> array of unique category colours for that day
     const dateMap=new Map();
     events.forEach(e=>{
         const start=new Date(e.start_date+'T00:00:00');
         const end=new Date(e.end_date+'T00:00:00');
         for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){
             const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-            if(!dateMap.has(key)) dateMap.set(key,e);
+            if(!dateMap.has(key)) dateMap.set(key,[]);
+            const arr=dateMap.get(key);
+            if(!arr.find(x=>x.colour===e.category_colour)) arr.push({colour:e.category_colour,id:e.id});
         }
     });
 
@@ -49,19 +51,23 @@ function renderYear(events){
         mini+=`<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:1px;margin-bottom:2px;">`;
         dayLetters.forEach(l=>{mini+=`<div style="text-align:center;font-size:.6rem;font-weight:600;color:#94a3b8;">${l}</div>`;});
         mini+='</div>';
-        // Date grid
-        mini+=`<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:1px;">`;
+        // Date grid — each day is a small card with number + coloured dots
+        mini+=`<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;">`;
         for(let i=0;i<firstDay;i++) mini+=`<div></div>`;
         for(let d=1;d<=daysInMonth;d++){
             const key=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
-            const ev=dateMap.get(key);
+            const cats=dateMap.get(key)||[];
             const isToday=key===today;
-            let cellStyle='text-align:center;font-size:.7rem;padding:2px 0;border-radius:50%;cursor:default;';
-            if(isToday) cellStyle+='background:#4f46e5;color:#fff;font-weight:700;';
-            else if(ev) cellStyle+=`background:${esc(ev.category_colour)};color:#fff;`; // Issue #1: esc() colour
-            else cellStyle+='color:#374151;';
-            const dayAttr=ev?` data-day="${esc(key)}"`:` title="${esc(key)}"`;
-            mini+=`<div style="${cellStyle}"${dayAttr}>${d}</div>`;
+            const hasEvents=cats.length>0;
+            const cardBg=isToday?'background:#eef2ff;':'background:#f8fafc;';
+            const numStyle=isToday?'background:#4f46e5;color:#fff;border-radius:50%;width:16px;height:16px;display:flex;align-items:center;justify-content:center;margin:0 auto;':'color:#374151;';
+            // Up to 3 dots; show +N if more
+            const dots=cats.slice(0,3).map(c=>`<span style="display:inline-block;width:5px;height:5px;border-radius:50%;background:${esc(c.colour)};flex-shrink:0;"></span>`).join('');
+            const extra=cats.length>3?`<span style="font-size:.5rem;color:#64748b;">+${cats.length-3}</span>`:'';
+            const dotsRow=hasEvents?`<div style="display:flex;gap:1px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:1px;">${dots}${extra}</div>`:'<div style="height:7px;"></div>';
+            const dayAttr=hasEvents?` data-day="${esc(key)}" style="cursor:pointer;${cardBg}border:1px solid #e2e8f0;border-radius:4px;padding:2px 1px;font-size:.65rem;"`
+                                   :` style="${cardBg}border:1px solid #f1f5f9;border-radius:4px;padding:2px 1px;font-size:.65rem;"`;
+            mini+=`<div${dayAttr}><div style="${numStyle}">${d}</div>${dotsRow}</div>`;
         }
         mini+='</div>';
         out+=`<div class="cell" style="padding:.75rem;">${mini}</div>`;
@@ -126,6 +132,8 @@ function showModal(title,events){
     requestAnimationFrame(()=>elements.detailPanel.classList.remove('translate-x-full'));
 }
 
-state.search=''; elements.searchInput.addEventListener('input', ()=>{state.search=elements.searchInput.value.toLowerCase(); render();}); elements.todayBtn.addEventListener('click', ()=>{const n=new Date(); state.displayDate=n; state.academicYear=n.getMonth()>=7?n.getFullYear():n.getFullYear()-1; render();}); elements.closeModal.addEventListener('click', ()=>{elements.detailPanel.classList.add('translate-x-full'); elements.detailModal.classList.add('hidden');});
+state.search=''; elements.searchInput.addEventListener('input', ()=>{state.search=elements.searchInput.value.toLowerCase(); render();}); elements.todayBtn.addEventListener('click', ()=>{const n=new Date(); state.displayDate=n; state.academicYear=n.getMonth()>=7?n.getFullYear():n.getFullYear()-1; render();}); function closeDetailModal(){elements.detailPanel.classList.add('translate-x-full'); setTimeout(()=>elements.detailModal.classList.add('hidden'),300);}
+elements.closeModal.addEventListener('click', closeDetailModal);
+elements.detailOverlay.addEventListener('click', closeDetailModal);
 [...document.querySelectorAll('[data-view]')].forEach(btn=>btn.addEventListener('click',(e)=>{state.view=e.target.dataset.view; document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active')); e.target.classList.add('active'); render();}));
 loadData();
