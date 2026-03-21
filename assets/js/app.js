@@ -149,10 +149,25 @@ function renderMonth(events){
 
 function renderAgenda(events){
     const now=new Date().toISOString().slice(0,10);
-    const upcoming=events.filter(e=>e.end_date>=now).sort((a,b)=>a.start_date.localeCompare(b.start_date));
-    if(!upcoming.length) return '<p>No upcoming events</p>';
-    // Issue #1: Use esc() for all user data: title, start_date, end_date, category_name, description
-    return upcoming.map(e=>`<div class="agenda-item" data-id="${esc(String(e.id))}"><div><strong>${esc(e.title)}</strong><div><small>${esc(e.start_date)} &rarr; ${esc(e.end_date)}</small> <span style="background:${esc(e.category_colour)};color:#fff;border-radius:5px;padding:2px 6px;font-size:.75rem;">${esc(e.category_name)}</span></div><div class="desc-html">${sanitizeHtml(e.description)}</div></div></div>`).join('');
+    const upcoming=events.filter(e=>e.end_date>=now).sort((a,b)=>a.start_date.localeCompare(b.start_date)).slice(0,20);
+    if(!upcoming.length) return '<p style="color:#64748b;padding:1rem 0;">No upcoming events</p>';
+    const fmt=d=>{const [y,m,day]=d.split('-'); return new Date(y,m-1,day).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});};
+    return '<div style="display:flex;flex-direction:column;gap:.75rem;">' +
+        upcoming.map(e=>{
+            const sameDay=e.start_date===e.end_date;
+            const dateStr=sameDay?fmt(e.start_date):fmt(e.start_date)+' \u2013 '+fmt(e.end_date);
+            const desc=sanitizeHtml(e.description);
+            return `<div data-id="${esc(String(e.id))}" style="background:#fff;border:1px solid #e2e8f0;border-radius:1rem;padding:1.25rem 1.5rem;cursor:pointer;transition:box-shadow .15s;" onmouseover="this.style.boxShadow='0 4px 12px rgba(0,0,0,.08)'" onmouseout="this.style.boxShadow='none'">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;">
+    <div style="min-width:0;">
+      <div style="font-weight:700;font-size:.95rem;color:#0f172a;margin-bottom:.25rem;">${esc(e.title)}</div>
+      <div style="font-size:.8rem;color:#64748b;margin-bottom:.5rem;">${esc(dateStr)}</div>
+      ${desc?`<div style="font-size:.85rem;color:#374151;line-height:1.5;">${desc}</div>`:''}
+    </div>
+    <span class="event-pill" style="background:${esc(e.category_colour)};color:#fff;flex-shrink:0;">${esc(e.category_name)}</span>
+  </div>
+</div>`;
+        }).join('') + '</div>';
 }
 
 function attachEventHandlers(){
