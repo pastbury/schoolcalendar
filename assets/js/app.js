@@ -2,7 +2,7 @@
 function esc(s){const d=document.createElement('div');d.textContent=s??'';return d.innerHTML;}
 
 const state = {view:'year', categories:[], selectedCategories:new Set(), events:[], search:'', displayDate:new Date()};
-const elements={categoryFilters:document.getElementById('categoryFilters'),contentArea:document.getElementById('contentArea'),searchInput:document.getElementById('searchInput'),todayBtn:document.getElementById('todayBtn'),detailModal:document.getElementById('detailModal'),modalDetails:document.getElementById('modalDetails'),closeModal:document.getElementById('closeModal')};
+const elements={categoryFilters:document.getElementById('filter-scroll'),contentArea:document.getElementById('view-container'),searchInput:document.getElementById('global-search'),todayBtn:document.getElementById('btn-today'),detailModal:document.getElementById('detail-modal'),detailPanel:document.getElementById('detail-content'),modalDetails:document.getElementById('detail-content-area'),closeModal:document.getElementById('close-detail')};
 function clamp(n,min,max){return Math.max(min,Math.min(max,n));}
 async function loadData(){const c=await fetch('/api/public/categories.php').then(r=>r.json()); if(c.success){state.categories=c.data; state.selectedCategories=new Set(c.data.filter(x=>x.visible_by_default==1).map(x=>x.id)); renderCategoryFilters();}
 const ev=await fetch('/api/public/events.php?include_past=1').then(r=>r.json()); if(ev.success){state.events=ev.data; render();}}
@@ -81,8 +81,10 @@ function showModal(title,events){
     // Issue #1: Use esc() for title and all event data in modal
     elements.modalDetails.innerHTML=`<h3>${esc(title)}</h3>` + events.map(e=>`<div><strong>${esc(e.title)}</strong><div>${esc(e.start_date)} - ${esc(e.end_date)}</div><div>${esc(e.description)}</div></div>`).join('');
     elements.detailModal.classList.remove('hidden');
+    // Slide the panel in from the right
+    requestAnimationFrame(()=>elements.detailPanel.classList.remove('translate-x-full'));
 }
 
-state.search=''; elements.searchInput.addEventListener('input', ()=>{state.search=elements.searchInput.value.toLowerCase(); render();}); elements.todayBtn.addEventListener('click', ()=>{state.displayDate=new Date(); render();}); elements.closeModal.addEventListener('click', ()=>elements.detailModal.classList.add('hidden'));
+state.search=''; elements.searchInput.addEventListener('input', ()=>{state.search=elements.searchInput.value.toLowerCase(); render();}); elements.todayBtn.addEventListener('click', ()=>{state.displayDate=new Date(); render();}); elements.closeModal.addEventListener('click', ()=>{elements.detailPanel.classList.add('translate-x-full'); elements.detailModal.classList.add('hidden');});
 [...document.querySelectorAll('[data-view]')].forEach(btn=>btn.addEventListener('click',(e)=>{state.view=e.target.dataset.view; document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active')); e.target.classList.add('active'); render();}));
 loadData();
