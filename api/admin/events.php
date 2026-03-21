@@ -69,10 +69,6 @@ if ($method === 'POST') {
         json_response(['success' => false, 'error' => 'category_id does not exist'], 400);
     }
 
-    $fields = [
-        'title', 'short_title', 'description', 'start_date', 'end_date', 'all_day',
-        'category_id', 'display_type', 'visibility', 'location_or_notes', 'is_featured', 'is_active'
-    ];
     $values = [
         $title,
         $input['short_title'] ?? null,
@@ -83,11 +79,10 @@ if ($method === 'POST') {
         $category_id,
         $display_type,
         $visibility,
-        $input['location_or_notes'] ?? null,
         !empty($input['is_featured']) ? 1 : 0,
         !empty($input['is_active']) ? 1 : 0,
     ];
-    $stmt = $pdo->prepare('INSERT INTO events (title, short_title, description, start_date, end_date, all_day, category_id, display_type, visibility, location_or_notes, is_featured, is_active, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())');
+    $stmt = $pdo->prepare('INSERT INTO events (title, short_title, description, start_date, end_date, all_day, category_id, display_type, visibility, is_featured, is_active, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())');
     $stmt->execute($values);
     json_response(['success' => true, 'id' => $pdo->lastInsertId()]);
 }
@@ -133,7 +128,7 @@ if ($method === 'PUT' && !empty($_GET['id'])) {
         json_response(['success' => false, 'error' => 'category_id does not exist'], 400);
     }
 
-    $stmt = $pdo->prepare('UPDATE events SET title=?, short_title=?, description=?, start_date=?, end_date=?, all_day=?, category_id=?, display_type=?, visibility=?, location_or_notes=?, is_featured=?, is_active=?, updated_at=NOW() WHERE id=?');
+    $stmt = $pdo->prepare('UPDATE events SET title=?, short_title=?, description=?, start_date=?, end_date=?, all_day=?, category_id=?, display_type=?, visibility=?, is_featured=?, is_active=?, updated_at=NOW() WHERE id=?');
     $stmt->execute([
         $title,
         $input['short_title'] ?? '',
@@ -144,7 +139,6 @@ if ($method === 'PUT' && !empty($_GET['id'])) {
         $category_id,
         $display_type,
         $visibility,
-        $input['location_or_notes'] ?? '',
         !empty($input['is_featured']) ? 1 : 0,
         !empty($input['is_active']) ? 1 : 0,
         $id,

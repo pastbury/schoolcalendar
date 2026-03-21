@@ -207,10 +207,6 @@ $csrf = htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8');
         <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Description</label>
         <textarea id="ev-desc" rows="3" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
       </div>
-      <div>
-        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Location / Notes</label>
-        <input id="ev-loc" type="text" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-      </div>
       <div class="flex items-center gap-6">
         <label class="flex items-center gap-2 text-sm font-medium cursor-pointer">
           <input id="ev-featured" type="checkbox" class="w-4 h-4 accent-indigo-600"> Featured
@@ -387,7 +383,6 @@ function openEventModal(ev=null){
   document.getElementById('ev-start').value=ev?ev.start_date:'';
   document.getElementById('ev-end').value=ev?ev.end_date:'';
   document.getElementById('ev-desc').value=ev?ev.description||'':'';
-  document.getElementById('ev-loc').value=ev?ev.location_or_notes||'':'';
   document.getElementById('ev-display').value=ev?ev.display_type:'single_day';
   document.getElementById('ev-vis').value=ev?ev.visibility:'public';
   document.getElementById('ev-featured').checked=ev?ev.is_featured==1:false;
@@ -420,7 +415,6 @@ document.getElementById('btn-save-event').addEventListener('click',async()=>{
     display_type:document.getElementById('ev-display').value,
     visibility:document.getElementById('ev-vis').value,
     description:document.getElementById('ev-desc').value.trim(),
-    location_or_notes:document.getElementById('ev-loc').value.trim(),
     is_featured:document.getElementById('ev-featured').checked?1:0,
     is_active:document.getElementById('ev-active').checked?1:0,
     all_day:1,

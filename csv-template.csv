@@ -1,2 +1,2 @@
-title,short_title,description,start_date,end_date,all_day,category,display_type,visibility,location_or_notes,is_featured
-First day of term,Term starts,School opens,2026-09-01,2026-09-01,1,School holidays,single_day,public,Main campus,1
+title,short_title,description,start_date,end_date,all_day,category,display_type,visibility,is_featured
+First day of term,Term starts,School opens for the new academic year,2026-09-01,2026-09-01,1,School holidays,single_day,public,1

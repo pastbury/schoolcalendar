@@ -36,7 +36,7 @@ if (!$handle) {
     json_response(['success' => false, 'error' => 'Could not read CSV file'], 400);
 }
 $headers = fgetcsv($handle);
-$required = ['title', 'short_title', 'description', 'start_date', 'end_date', 'all_day', 'category', 'display_type', 'visibility', 'location_or_notes', 'is_featured'];
+$required = ['title', 'short_title', 'description', 'start_date', 'end_date', 'all_day', 'category', 'display_type', 'visibility', 'is_featured'];
 if (!$headers || array_diff($required, $headers)) {
     json_response(['success' => false, 'error' => 'CSV header should include: ' . implode(', ', $required)], 400);
 }
@@ -105,7 +105,7 @@ while (($line = fgetcsv($handle)) !== false) {
         $errors[] = "Row $lineNo: category not found - {$row['category']}";
         continue;
     }
-    $stmt = $pdo->prepare('INSERT INTO events (title, short_title, description, start_date, end_date, all_day, category_id, display_type, visibility, location_or_notes, is_featured, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, NOW(), NOW())');
+    $stmt = $pdo->prepare('INSERT INTO events (title, short_title, description, start_date, end_date, all_day, category_id, display_type, visibility, is_featured, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, NOW(), NOW())');
     $stmt->execute([
         $row['title'],
         $row['short_title'],
@@ -116,7 +116,6 @@ while (($line = fgetcsv($handle)) !== false) {
         $catId,
         $display_type,
         $visibility,
-        $row['location_or_notes'],
         $row['is_featured'] === '1' ? 1 : 0,
     ]);
     $inserted++;
