@@ -179,7 +179,19 @@ function attachEventHandlers(){
 
 function showModal(title,events){
     // Issue #1: Use esc() for title and all event data in modal
-    elements.modalDetails.innerHTML=`<h3>${esc(title)}</h3>` + events.map(e=>`<div><strong>${esc(e.title)}</strong><div>${esc(e.start_date)} - ${esc(e.end_date)}</div><div class="desc-html">${sanitizeHtml(e.description)}</div></div>`).join('');
+    const fmt=d=>{const [y,m,day]=d.split('-');return new Date(y,m-1,day).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});};
+    const cards=events.map(e=>{
+        const sameDay=e.start_date===e.end_date;
+        const dateStr=sameDay?fmt(e.start_date):fmt(e.start_date)+' \u2013 '+fmt(e.end_date);
+        const desc=sanitizeHtml(e.description);
+        return `<div style="background:#fff;border:1px solid #e2e8f0;border-radius:.75rem;padding:1rem 1.25rem;">
+  <div style="font-weight:700;font-size:.95rem;color:#0f172a;margin-bottom:.25rem;">${esc(e.title)}</div>
+  <div style="font-size:.78rem;color:#64748b;margin-bottom:${desc?'.6rem':'0'};">${esc(dateStr)}</div>
+  ${e.category_name?`<span class="event-pill" style="background:${esc(e.category_colour)};color:#fff;margin-bottom:${desc?'.6rem':'0'};">${esc(e.category_name)}</span>`:''}
+  ${desc?`<div style="font-size:.85rem;color:#374151;line-height:1.5;margin-top:.5rem;">${desc}</div>`:''}
+</div>`;
+    }).join('');
+    elements.modalDetails.innerHTML=`<h3 style="font-size:1rem;font-weight:700;color:#0f172a;margin:0 0 1rem;">${esc(title)}</h3><div style="display:flex;flex-direction:column;gap:.75rem;">${cards}</div>`;
     elements.detailModal.classList.remove('hidden');
     // Slide the panel in from the right
     requestAnimationFrame(()=>elements.detailPanel.classList.remove('translate-x-full'));
