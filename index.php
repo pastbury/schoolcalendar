@@ -56,7 +56,7 @@ send_security_headers();
      <button id="btn-today" class="px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-50">Today</button>
     </div>
     <div class="flex items-center gap-2 pb-3">
-     <div id="filter-scroll" class="flex gap-2 overflow-x-auto no-scrollbar flex-1 min-w-0 pb-0.5"></div>
+     <div id="filter-scroll" class="flex flex-wrap gap-2 flex-1 min-w-0"></div>
      <button id="reset-filters" class="text-xs font-medium text-indigo-600 hover:underline whitespace-nowrap flex-shrink-0">Reset</button>
     </div>
    </nav>
