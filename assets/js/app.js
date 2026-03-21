@@ -1,7 +1,8 @@
 // Issue #1: XSS helper - HTML-encode any user-supplied string before inserting into innerHTML
 function esc(s){const d=document.createElement('div');d.textContent=s??'';return d.innerHTML;}
 
-const state = {view:'year', categories:[], selectedCategories:new Set(), events:[], search:'', displayDate:new Date()};
+const _now=new Date();
+const state = {view:'year', categories:[], selectedCategories:new Set(), events:[], search:'', displayDate:new Date(), academicYear: _now.getMonth()>=7 ? _now.getFullYear() : _now.getFullYear()-1};
 const elements={categoryFilters:document.getElementById('filter-scroll'),contentArea:document.getElementById('view-container'),searchInput:document.getElementById('global-search'),todayBtn:document.getElementById('btn-today'),detailModal:document.getElementById('detail-modal'),detailPanel:document.getElementById('detail-content'),modalDetails:document.getElementById('detail-content-area'),closeModal:document.getElementById('close-detail')};
 function clamp(n,min,max){return Math.max(min,Math.min(max,n));}
 async function loadData(){const c=await fetch('/api/public/categories.php').then(r=>r.json()); if(c.success){state.categories=c.data; state.selectedCategories=new Set(c.data.filter(x=>x.visible_by_default==1).map(x=>x.id)); renderCategoryFilters();}
@@ -11,59 +12,79 @@ function filterEvents(){return state.events.filter(e=>state.selectedCategories.h
 function render(){const view=state.view; let html=''; const filtered=filterEvents(); if(view==='year'){html=renderYear(filtered);} else if(view==='month'){html=renderMonth(filtered);} else {html=renderAgenda(filtered);} elements.contentArea.innerHTML=html; attachEventHandlers();}
 
 function renderYear(events){
-    const year=state.displayDate.getFullYear();
-    const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const sy=state.academicYear;   // e.g. 2025
+    const ey=sy+1;                 // e.g. 2026
 
-    // Issue #14: Pre-build a Map of date -> first matching event for O(1) day lookups
-    const dateMap = new Map();
-    events.forEach(e => {
-        // Iterate each day in the event's range and record the first event found for that day
-        const start = new Date(e.start_date + 'T00:00:00');
-        const end = new Date(e.end_date + 'T00:00:00');
-        for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-            const key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-            if (!dateMap.has(key)) {
-                dateMap.set(key, e);
-            }
+    // Issue #14: Pre-build a Map of date -> first event for O(1) day lookups
+    const dateMap=new Map();
+    events.forEach(e=>{
+        const start=new Date(e.start_date+'T00:00:00');
+        const end=new Date(e.end_date+'T00:00:00');
+        for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){
+            const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+            if(!dateMap.has(key)) dateMap.set(key,e);
         }
     });
 
-    let out='<div class="grid-year">';
-    for(let m=0;m<12;m++){
-        const daysInMonth=new Date(year,m+1,0).getDate();
+    const monthNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    // Academic year: Aug–Dec of sy, then Jan–Jul of ey
+    const months=[];
+    for(let i=7;i<=11;i++) months.push({m:i,y:sy});
+    for(let i=0;i<=6;i++)  months.push({m:i,y:ey});
+
+    let out=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;">`;
+    out+=`<button class="btn" data-year-nav="prev" style="padding:0.4rem 1rem;">\u2190 ${sy-1}\u2013${String(sy).slice(2)}</button>`;
+    out+=`<span style="font-size:1.2rem;font-weight:700;color:#1e293b;">Academic Year ${sy}\u2013${String(ey).slice(2)}</span>`;
+    out+=`<button class="btn" data-year-nav="next" style="padding:0.4rem 1rem;">${ey}\u2013${String(ey+1).slice(2)} \u2192</button>`;
+    out+='</div>';
+    out+='<div class="year-grid">';
+    months.forEach(({m,y})=>{
+        const daysInMonth=new Date(y,m+1,0).getDate();
         let markers='';
         for(let d=1;d<=daysInMonth;d++){
-            const key=year+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
-            // Issue #14: O(1) lookup using the pre-built Map
+            const key=y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
             const ev=dateMap.get(key);
             if(ev){
-                // Issue #1: Use esc() for category_colour (comes from DB) - colour is validated server-side but esc for safety
-                markers += `<div class="chip-mini" style="background:${esc(ev.category_colour)};color:#fff">${d}</div>`;
+                // Issue #1: esc() for category_colour
+                markers+=`<div class="chip-mini" style="background:${esc(ev.category_colour)};color:#fff">${d}</div>`;
             }
         }
-        out += `<div class="cell"><div class="date"><strong>${esc(months[m])}</strong></div>${markers || '<small>No key dates</small>'}</div>`;
-    }
-    out += '</div>';
+        out+=`<div class="cell"><div class="date"><strong>${esc(monthNames[m])} ${y}</strong></div>${markers||'<small>No key dates</small>'}</div>`;
+    });
+    out+='</div>';
     return out;
 }
 
 function renderMonth(events){
     const year=state.displayDate.getFullYear();
     const month=state.displayDate.getMonth();
+    const monthNames=['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const dayNames=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
     const firstDay=new Date(year,month,1).getDay();
     const daysInMonth=new Date(year,month+1,0).getDate();
-    let out=`<div style="margin-bottom:10px;"><button class="btn" data-nav="prev">Prev</button><button class="btn" data-nav="next">Next</button></div>`;
-    out += '<div class="grid-year" style="grid-template-columns:repeat(7,1fr);">';
-    for(let i=0;i<firstDay;i++) out += '<div class="cell" style="background:#f9fafb"></div>';
+    const today=new Date().toISOString().slice(0,10);
+
+    let out=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;">`;
+    out+=`<button class="btn" data-nav="prev" style="padding:0.4rem 1rem;">\u2190</button>`;
+    out+=`<span style="font-size:1.2rem;font-weight:700;color:#1e293b;">${esc(monthNames[month])} ${year}</span>`;
+    out+=`<button class="btn" data-nav="next" style="padding:0.4rem 1rem;">\u2192</button>`;
+    out+='</div>';
+    out+='<div class="calendar-grid">';
+    // Day-of-week headers
+    dayNames.forEach(d=>{out+=`<div style="text-align:center;font-size:.7rem;font-weight:600;color:#94a3b8;padding:0.4rem 0;">${d}</div>`;});
+    for(let i=0;i<firstDay;i++) out+='<div class="cell" style="background:#f9fafb;min-height:80px;"></div>';
     for(let d=1;d<=daysInMonth;d++){
         const day=year+'-'+String(month+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
-        const evDay=events.filter(e=>e.start_date<=day && e.end_date>=day);
+        const evDay=events.filter(e=>e.start_date<=day&&e.end_date>=day);
+        const isToday=day===today;
         let m='';
         // Issue #1: Use esc() for short_title/title and category_colour
-        evDay.slice(0,2).forEach(x=>{m += `<div class="chip-mini" style="background:${esc(x.category_colour)};color:#fff">${esc(x.short_title||x.title)}</div>`;});
-        out += `<div class="cell" data-day="${esc(day)}"><div class="date">${d}</div>${m}</div>`;
+        evDay.slice(0,2).forEach(x=>{m+=`<div class="chip-mini" style="background:${esc(x.category_colour)};color:#fff;margin-top:2px;">${esc(x.short_title||x.title)}</div>`;});
+        const todayStyle=isToday?'background:#eef2ff;':'';
+        const todayNumStyle=isToday?'background:#4f46e5;color:#fff;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;':'';
+        out+=`<div class="cell" data-day="${esc(day)}" style="min-height:80px;${todayStyle}"><div class="date" style="${todayNumStyle}">${d}</div>${m}</div>`;
     }
-    out += '</div>';
+    out+='</div>';
     return out;
 }
 
@@ -75,7 +96,12 @@ function renderAgenda(events){
     return upcoming.map(e=>`<div class="agenda-item" data-id="${esc(String(e.id))}"><div><strong>${esc(e.title)}</strong><div><small>${esc(e.start_date)} &rarr; ${esc(e.end_date)}</small> <span style="background:${esc(e.category_colour)};color:#fff;border-radius:5px;padding:2px 6px;font-size:.75rem;">${esc(e.category_name)}</span></div><p>${esc(e.description)}</p></div></div>`).join('');
 }
 
-function attachEventHandlers(){document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{ if(b.dataset.nav==='prev') state.displayDate.setMonth(state.displayDate.getMonth()-1); else state.displayDate.setMonth(state.displayDate.getMonth()+1); render(); }); document.querySelectorAll('[data-day]').forEach(c=>{c.onclick=()=>{const day=c.dataset.day; const ev=filterEvents().filter(e=>e.start_date<=day && e.end_date>=day); showModal(day,ev);};}); document.querySelectorAll('[data-id]').forEach(c=>{c.onclick=()=>{const e=state.events.find(x=>x.id==c.dataset.id); showModal(e.title,[e]);};}); }
+function attachEventHandlers(){
+    document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{if(b.dataset.nav==='prev') state.displayDate.setMonth(state.displayDate.getMonth()-1); else state.displayDate.setMonth(state.displayDate.getMonth()+1); render();});
+    document.querySelectorAll('[data-year-nav]').forEach(b=>b.onclick=()=>{if(b.dataset.yearNav==='prev') state.academicYear--; else state.academicYear++; render();});
+    document.querySelectorAll('[data-day]').forEach(c=>{c.onclick=()=>{const day=c.dataset.day; const ev=filterEvents().filter(e=>e.start_date<=day && e.end_date>=day); showModal(day,ev);};});
+    document.querySelectorAll('[data-id]').forEach(c=>{c.onclick=()=>{const e=state.events.find(x=>x.id==c.dataset.id); showModal(e.title,[e]);};});
+}
 
 function showModal(title,events){
     // Issue #1: Use esc() for title and all event data in modal
@@ -85,6 +111,6 @@ function showModal(title,events){
     requestAnimationFrame(()=>elements.detailPanel.classList.remove('translate-x-full'));
 }
 
-state.search=''; elements.searchInput.addEventListener('input', ()=>{state.search=elements.searchInput.value.toLowerCase(); render();}); elements.todayBtn.addEventListener('click', ()=>{state.displayDate=new Date(); render();}); elements.closeModal.addEventListener('click', ()=>{elements.detailPanel.classList.add('translate-x-full'); elements.detailModal.classList.add('hidden');});
+state.search=''; elements.searchInput.addEventListener('input', ()=>{state.search=elements.searchInput.value.toLowerCase(); render();}); elements.todayBtn.addEventListener('click', ()=>{const n=new Date(); state.displayDate=n; state.academicYear=n.getMonth()>=7?n.getFullYear():n.getFullYear()-1; render();}); elements.closeModal.addEventListener('click', ()=>{elements.detailPanel.classList.add('translate-x-full'); elements.detailModal.classList.add('hidden');});
 [...document.querySelectorAll('[data-view]')].forEach(btn=>btn.addEventListener('click',(e)=>{state.view=e.target.dataset.view; document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active')); e.target.classList.add('active'); render();}));
 loadData();
