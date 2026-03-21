@@ -48,9 +48,9 @@ send_security_headers();
    </header>
    <nav class="px-6 py-3 bg-white border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
     <div class="flex bg-slate-100 p-1 rounded-lg">
-     <button data-view="year" class="view-tab px-4 py-1.5 text-sm font-medium rounded-md transition-all bg-white shadow-sm text-indigo-600">Year</button>
-     <button data-view="month" class="view-tab px-4 py-1.5 text-sm font-medium rounded-md transition-all text-slate-600 hover:text-slate-900">Month</button>
-     <button data-view="agenda" class="view-tab px-4 py-1.5 text-sm font-medium rounded-md transition-all text-slate-600 hover:text-slate-900">Agenda</button>
+     <button data-view="year" class="view-tab active">Year</button>
+     <button data-view="month" class="view-tab">Month</button>
+     <button data-view="agenda" class="view-tab">Agenda</button>
     </div>
     <div class="flex items-center gap-2">
      <button id="btn-today" class="px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-50">Today</button>
