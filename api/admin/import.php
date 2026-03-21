@@ -35,7 +35,15 @@ $handle = fopen($_FILES['csv_file']['tmp_name'], 'r');
 if (!$handle) {
     json_response(['success' => false, 'error' => 'Could not read CSV file'], 400);
 }
+// Strip UTF-8 BOM if present (common with Excel-exported CSVs)
+$bom = fread($handle, 3);
+if ($bom !== "\xEF\xBB\xBF") {
+    rewind($handle);
+}
 $headers = fgetcsv($handle);
+if ($headers) {
+    $headers = array_map('trim', $headers);
+}
 $required = ['title', 'short_title', 'description', 'start_date', 'end_date', 'all_day', 'category', 'display_type', 'visibility', 'is_featured'];
 if (!$headers || array_diff($required, $headers)) {
     json_response(['success' => false, 'error' => 'CSV header should include: ' . implode(', ', $required)], 400);

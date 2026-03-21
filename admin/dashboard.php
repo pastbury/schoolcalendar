@@ -525,7 +525,10 @@ document.getElementById('btn-import').addEventListener('click',async()=>{
     await loadAll();
   } else {
     res.classList.add('bg-red-50','text-red-700','border','border-red-200');
-    res.textContent=data.error||(data.errors?data.errors[0]:'Import failed');
+    let msg=data.error||'Import failed';
+    if(data.errors?.length) msg+='\n'+data.errors.slice(0,5).join('\n')+(data.errors.length>5?'\n... and '+(data.errors.length-5)+' more':'');
+    res.style.whiteSpace='pre-line';
+    res.textContent=msg;
   }
 });
 
