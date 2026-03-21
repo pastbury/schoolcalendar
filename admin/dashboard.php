@@ -356,18 +356,22 @@ function renderEvents(){
 function renderCategories(){
   const el=document.getElementById('cat-list');
   if(!categories.length){el.innerHTML='<p class="text-slate-400 text-sm">No categories yet.</p>'; return;}
-  el.innerHTML=categories.map(c=>`
-    <div class="bg-white border border-slate-200 rounded-xl p-5 flex items-start gap-4">
+  el.innerHTML=categories.map(c=>{
+    const inactive = c.is_active==0 ? '<span class="text-xs bg-slate-100 text-slate-500 font-semibold px-2 py-0.5 rounded-full">Inactive</span>' : '';
+    const visible  = c.visible_by_default==1 ? '<span class="text-xs bg-indigo-50 text-indigo-600 font-semibold px-2 py-0.5 rounded-full">Visible by default</span>' : '';
+    return `<div class="bg-white border border-slate-200 rounded-xl p-5 flex items-start gap-4">
       <div class="w-10 h-10 rounded-xl flex-shrink-0" style="background:${esc(c.colour)}"></div>
       <div class="flex-1 min-w-0">
         <div class="font-semibold text-sm text-slate-900">${esc(c.name)}</div>
         <div class="text-xs text-slate-400 font-mono mt-0.5">${esc(c.slug)}</div>
         ${c.description?`<div class="text-xs text-slate-500 mt-1 truncate">${esc(c.description)}</div>`:''}
+        ${(inactive||visible)?`<div class="flex flex-wrap gap-1.5 mt-2">${inactive}${visible}</div>`:''}
       </div>
       <button class="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors flex-shrink-0" data-edit-cat="${esc(String(c.id))}">
         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
       </button>
-    </div>`).join('');
+    </div>`;
+  }).join('');
 }
 
 // ── Event modal ──────────────────────────────────────────────────────────────
