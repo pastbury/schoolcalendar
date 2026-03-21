@@ -46,17 +46,18 @@ send_security_headers();
      </button>
     </div>
    </header>
-   <nav class="px-6 py-3 bg-white border-b border-slate-100 flex flex-wrap items-center justify-between gap-4">
-    <div class="flex bg-slate-100 p-1 rounded-lg">
-     <button data-view="year" class="view-tab active">Year</button>
-     <button data-view="month" class="view-tab">Month</button>
-     <button data-view="agenda" class="view-tab">Agenda</button>
-    </div>
-    <div class="flex items-center gap-2">
+   <nav class="px-6 bg-white border-b border-slate-100">
+    <div class="flex items-center justify-between gap-4 py-3">
+     <div class="flex bg-slate-100 p-1 rounded-lg">
+      <button data-view="year" class="view-tab active">Year</button>
+      <button data-view="month" class="view-tab">Month</button>
+      <button data-view="agenda" class="view-tab">Agenda</button>
+     </div>
      <button id="btn-today" class="px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-50">Today</button>
-     <div class="h-6 w-px bg-slate-200 mx-2"></div>
-     <div id="filter-scroll" class="flex gap-2 overflow-x-auto no-scrollbar pb-1 flex-1 min-w-0"></div>
-     <button id="reset-filters" class="text-xs font-medium text-indigo-600 hover:underline whitespace-nowrap ml-2">Reset</button>
+    </div>
+    <div class="flex items-center gap-2 pb-3">
+     <div id="filter-scroll" class="flex gap-2 overflow-x-auto no-scrollbar flex-1 min-w-0 pb-0.5"></div>
+     <button id="reset-filters" class="text-xs font-medium text-indigo-600 hover:underline whitespace-nowrap flex-shrink-0">Reset</button>
     </div>
    </nav>
    <main id="view-container" class="flex-1 overflow-auto bg-white p-6"></main>
