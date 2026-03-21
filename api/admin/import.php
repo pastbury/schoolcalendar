@@ -22,6 +22,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 if (empty($_FILES['csv_file']) || $_FILES['csv_file']['error'] !== UPLOAD_ERR_OK) {
     json_response(['success' => false, 'error' => 'CSV upload failed'], 400);
 }
+if ($_FILES['csv_file']['size'] > 2 * 1024 * 1024) {
+    json_response(['success' => false, 'error' => 'CSV file must be 2 MB or smaller'], 413);
+}
 
 // Issue #8/#26: Allowed ENUM values
 $allowed_display_types = ['single_day', 'date_range', 'recurring_annual'];
@@ -41,6 +44,11 @@ $map = array_flip($headers);
 $errors = [];
 $inserted = 0;
 $lineNo = 1;
+
+// Pre-load all categories into a name → id map to avoid N+1 queries per row
+$catRows = $pdo->query('SELECT id, name FROM categories')->fetchAll();
+$catMap = array_column($catRows, 'id', 'name');
+
 while (($line = fgetcsv($handle)) !== false) {
     $lineNo++;
     if (count(array_filter($line)) === 0) continue;
@@ -92,10 +100,8 @@ while (($line = fgetcsv($handle)) !== false) {
         continue;
     }
 
-    $categoryStmt = $pdo->prepare('SELECT id FROM categories WHERE name = ? LIMIT 1');
-    $categoryStmt->execute([$row['category']]);
-    $cat = $categoryStmt->fetch();
-    if (!$cat) {
+    $catId = $catMap[$row['category']] ?? null;
+    if ($catId === null) {
         $errors[] = "Row $lineNo: category not found - {$row['category']}";
         continue;
     }
@@ -107,7 +113,7 @@ while (($line = fgetcsv($handle)) !== false) {
         $row['start_date'],
         $row['end_date'],
         $row['all_day'] === '1' ? 1 : 0,
-        $cat['id'],
+        $catId,
         $display_type,
         $visibility,
         $row['location_or_notes'],

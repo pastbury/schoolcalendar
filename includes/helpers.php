@@ -12,6 +12,9 @@ function get_json_body() {
         return [];
     }
     $data = json_decode($body, true);
+    if (json_last_error() !== JSON_ERROR_NONE) {
+        json_response(['success' => false, 'error' => 'Invalid JSON body'], 400);
+    }
     return is_array($data) ? $data : [];
 }
 
@@ -28,4 +31,5 @@ function send_security_headers() {
     header('X-Frame-Options: DENY');
     header('X-Content-Type-Options: nosniff');
     header('X-XSS-Protection: 1; mode=block');
+    header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self';");
 }

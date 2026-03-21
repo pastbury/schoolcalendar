@@ -20,33 +20,40 @@ if ($category !== '') {
 }
 
 if ($search !== '') {
+    // Escape SQL LIKE wildcards so % and _ are treated as literals
+    $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search) . '%';
     $query .= ' AND (e.title LIKE ? OR e.short_title LIKE ? OR e.description LIKE ?)';
-    $params[] = "%$search%";
-    $params[] = "%$search%";
-    $params[] = "%$search%";
+    $params[] = $like;
+    $params[] = $like;
+    $params[] = $like;
 }
 
 $today = (new DateTime())->format('Y-m-d');
-if ($upcoming) {
-    $query .= ' AND e.end_date >= ?';
-    $params[] = $today;
-}
-
-if (!$include_past) {
+// Merge $upcoming and $include_past into a single condition to avoid duplicate params
+if ($upcoming || !$include_past) {
     $query .= ' AND e.end_date >= ?';
     $params[] = $today;
 }
 
 if ($from) {
+    // Validate before passing to SQL so MySQL doesn't silently coerce bad values
+    $fromDate = DateTime::createFromFormat('Y-m-d', $from);
+    if (!$fromDate || $fromDate->format('Y-m-d') !== $from) {
+        json_response(['success' => false, 'error' => 'Invalid from date'], 400);
+    }
     $query .= ' AND e.start_date >= ?';
     $params[] = $from;
 }
 if ($to) {
+    $toDate = DateTime::createFromFormat('Y-m-d', $to);
+    if (!$toDate || $toDate->format('Y-m-d') !== $to) {
+        json_response(['success' => false, 'error' => 'Invalid to date'], 400);
+    }
     $query .= ' AND e.start_date <= ?';
     $params[] = $to;
 }
 
-$query .= ' ORDER BY e.start_date ASC, e.end_date ASC';
+$query .= ' ORDER BY e.start_date ASC, e.end_date ASC LIMIT 1000';
 $stmt = $pdo->prepare($query);
 $stmt->execute($params);
 $events = $stmt->fetchAll();

@@ -1,6 +1,10 @@
 <?php
 // Issue #4: Secure session cookie params before session_start
-session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict']);
+session_set_cookie_params([
+    'httponly' => true,
+    'samesite' => 'Strict',
+    'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+]);
 session_start();
 require_once __DIR__ . '/db.php';
 
@@ -49,7 +53,7 @@ function get_admin_user() {
 
 function login_admin($username, $password) {
     global $pdo;
-    $stmt = $pdo->prepare('SELECT id, password_hash FROM admin_users WHERE username = ? LIMIT 1');
+    $stmt = $pdo->prepare('SELECT id, password_hash FROM admin_users WHERE username = ? AND is_active = 1 LIMIT 1');
     $stmt->execute([$username]);
     $user = $stmt->fetch();
     // Issue #5: Always call password_verify to prevent timing attacks
@@ -68,4 +72,11 @@ function login_admin($username, $password) {
 function logout_admin() {
     session_unset();
     session_destroy();
+    setcookie(session_name(), '', [
+        'expires'  => time() - 3600,
+        'path'     => '/',
+        'secure'   => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
 }
