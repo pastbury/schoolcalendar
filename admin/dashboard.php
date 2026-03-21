@@ -54,6 +54,7 @@ $csrf = htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8');
     <button class="tab-btn active pb-4 text-sm font-semibold transition-colors" data-tab="events">Events</button>
     <button class="tab-btn pb-4 text-sm font-medium text-slate-500 hover:text-slate-700 transition-colors" data-tab="categories">Categories</button>
     <button class="tab-btn pb-4 text-sm font-medium text-slate-500 hover:text-slate-700 transition-colors" data-tab="tools">Import / Export</button>
+    <button class="tab-btn pb-4 text-sm font-medium text-slate-500 hover:text-slate-700 transition-colors" data-tab="account">Account</button>
   </div>
 
   <!-- Events tab -->
@@ -112,6 +113,43 @@ $csrf = htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8');
       </div>
     </div>
   </div>
+
+  <!-- Account tab -->
+  <div id="section-account" class="section">
+    <h2 class="text-lg font-bold mb-6">Account</h2>
+    <div class="max-w-md">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6">
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-9 h-9 bg-indigo-50 rounded-xl flex items-center justify-center">
+            <i data-lucide="lock" class="w-5 h-5 text-indigo-600"></i>
+          </div>
+          <h3 class="font-bold">Change Password</h3>
+        </div>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Current Password</label>
+            <input id="pw-current" type="password" autocomplete="current-password"
+              class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">New Password</label>
+            <input id="pw-new" type="password" autocomplete="new-password"
+              class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Confirm New Password</label>
+            <input id="pw-confirm" type="password" autocomplete="new-password"
+              class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div id="pw-error" class="hidden text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-3"></div>
+          <button id="btn-change-pw" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md transition-colors">
+            Update Password
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <!-- Event modal -->
@@ -479,6 +517,31 @@ document.getElementById('btn-import').addEventListener('click',async()=>{
   } else {
     res.classList.add('bg-red-50','text-red-700','border','border-red-200');
     res.textContent=data.error||(data.errors?data.errors[0]:'Import failed');
+  }
+});
+
+// ── Change password ──────────────────────────────────────────────────────────
+document.getElementById('btn-change-pw').addEventListener('click', async () => {
+  const errEl = document.getElementById('pw-error');
+  errEl.classList.add('hidden');
+  const current  = document.getElementById('pw-current').value;
+  const newPw    = document.getElementById('pw-new').value;
+  const confirm  = document.getElementById('pw-confirm').value;
+  if (!current || !newPw || !confirm) { errEl.textContent='All fields are required'; errEl.classList.remove('hidden'); return; }
+  if (newPw !== confirm) { errEl.textContent='New passwords do not match'; errEl.classList.remove('hidden'); return; }
+  if (newPw.length < 8) { errEl.textContent='New password must be at least 8 characters'; errEl.classList.remove('hidden'); return; }
+  const btn = document.getElementById('btn-change-pw');
+  btn.disabled = true; btn.textContent = 'Updating…';
+  const res = await api.post('/api/admin/change-password.php', {current_password:current, new_password:newPw, confirm_password:confirm});
+  btn.disabled = false; btn.textContent = 'Update Password';
+  if (res.success) {
+    document.getElementById('pw-current').value = '';
+    document.getElementById('pw-new').value = '';
+    document.getElementById('pw-confirm').value = '';
+    toast('Password updated successfully');
+  } else {
+    errEl.textContent = res.error || 'Failed to update password';
+    errEl.classList.remove('hidden');
   }
 });
 
