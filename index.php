@@ -53,7 +53,13 @@ send_security_headers();
       <button data-view="month" class="view-tab">Month</button>
       <button data-view="agenda" class="view-tab">Agenda</button>
      </div>
-     <button id="btn-today" class="px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-50">Today</button>
+     <div class="flex items-center gap-2">
+      <button id="btn-today" class="px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-50">Today</button>
+      <button id="btn-print" class="px-3 py-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-50 flex items-center gap-1.5" title="Export to PDF / Print">
+       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+       <span>Print</span>
+      </button>
+     </div>
     </div>
     <div class="flex items-center gap-2 pb-3">
      <div id="filter-scroll" class="flex flex-wrap gap-2 flex-1 min-w-0"></div>

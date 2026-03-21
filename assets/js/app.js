@@ -200,5 +200,6 @@ function showModal(title,events){
 state.search=''; elements.searchInput.addEventListener('input', ()=>{state.search=elements.searchInput.value.toLowerCase(); render();}); elements.todayBtn.addEventListener('click', ()=>{const n=new Date(); state.displayDate=n; state.academicYear=n.getMonth()>=7?n.getFullYear():n.getFullYear()-1; render();}); function closeDetailModal(){elements.detailPanel.classList.add('translate-x-full'); setTimeout(()=>elements.detailModal.classList.add('hidden'),300);}
 elements.closeModal.addEventListener('click', closeDetailModal);
 elements.detailOverlay.addEventListener('click', closeDetailModal);
+document.getElementById('btn-print').addEventListener('click',()=>window.print());
 [...document.querySelectorAll('[data-view]')].forEach(btn=>btn.addEventListener('click',(e)=>{state.view=e.target.dataset.view; document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active')); e.target.classList.add('active'); render();}));
 loadData();
